@@ -1,0 +1,148 @@
+---
+// MD5 / SHA-1 / SHA-256 / SHA-512 of text or a file. SHA via SubtleCrypto,
+// MD5 via js-md5 (SubtleCrypto has no MD5). Hex + Base64 output.
+---
+
+<div class="tool" data-widget="hash-generator">
+  <div class="field">
+    <label for="hash-in">Text input</label>
+    <textarea id="hash-in" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Type or paste text to hash"></textarea>
+  </div>
+
+  <div class="controls" style="margin-top:12px">
+    <label class="btn" style="cursor:pointer">
+      Hash a file instead…
+      <input type="file" data-file hidden />
+    </label>
+    <span class="hint" data-fileinfo>Files are read locally and never uploaded.</span>
+    <label>Encoding
+      <select data-enc>
+        <option value="hex" selected>Hex (lowercase)</option>
+        <option value="HEX">Hex (uppercase)</option>
+        <option value="b64">Base64</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="result" style="margin-top:6px">
+    <table class="kv"><tbody data-out></tbody></table>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Compute</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, setStatus, debounce, toHex, toArrayBuffer, bytesToBase64, humanBytes, flash } from '../../scripts/common';
+  import { md5 } from 'js-md5';
+
+  const root = $('[data-widget="hash-generator"]');
+  const input = $<HTMLTextAreaElement>('#hash-in', root);
+  const status = $('[data-status]', root);
+  const out = $('[data-out]', root);
+  const encSel = $<HTMLSelectElement>('[data-enc]', root);
+  const fileInput = $<HTMLInputElement>('[data-file]', root);
+  const fileInfo = $('[data-fileinfo]', root);
+
+  let fileBytes: Uint8Array | null = null;
+  let fileName = '';
+
+  function encode(bytes: Uint8Array): string {
+    const enc = encSel.value;
+    if (enc === 'b64') return bytesToBase64(bytes);
+    const hex = toHex(bytes);
+    return enc === 'HEX' ? hex.toUpperCase() : hex;
+  }
+
+  async function compute() {
+    const data = fileBytes ?? new TextEncoder().encode(input.value);
+    if (!fileBytes && !input.value) {
+      out.innerHTML = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    const buf = toArrayBuffer(data);
+    const [s1, s256, s512] = await Promise.all([
+      crypto.subtle.digest('SHA-1', buf),
+      crypto.subtle.digest('SHA-256', buf),
+      crypto.subtle.digest('SHA-512', buf),
+    ]);
+    const md5Bytes = new Uint8Array(md5.arrayBuffer(buf));
+    const rows: Array<[string, Uint8Array]> = [
+      ['MD5', md5Bytes],
+      ['SHA-1', new Uint8Array(s1)],
+      ['SHA-256', new Uint8Array(s256)],
+      ['SHA-512', new Uint8Array(s512)],
+    ];
+    out.innerHTML = rows
+      .map(
+        ([name, b]) =>
+          `<tr><th>${name}</th><td><span data-val>${encode(b)}</span> ` +
+          `<button type="button" class="copy-hash" data-val-copy>Copy</button></td></tr>`,
+      )
+      .join('');
+    out.querySelectorAll<HTMLButtonElement>('[data-val-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const v = btn.parentElement?.querySelector('[data-val]')?.textContent ?? '';
+        try {
+          await navigator.clipboard.writeText(v);
+          flash(btn, 'Copied');
+        } catch {
+          flash(btn, 'Failed');
+        }
+      });
+    });
+    const n = data.byteLength;
+    setStatus(
+      status,
+      'ok',
+      fileBytes ? `${fileName} · ${humanBytes(n)}` : `${n.toLocaleString()} bytes of UTF-8 text`,
+    );
+  }
+
+  fileInput.addEventListener('change', async () => {
+    const f = fileInput.files?.[0];
+    if (!f) return;
+    fileName = f.name;
+    fileBytes = new Uint8Array(await f.arrayBuffer());
+    fileInfo.textContent = `${f.name} · ${humanBytes(f.size)} · read locally`;
+    compute();
+  });
+
+  const d = debounce(compute, 160);
+  input.addEventListener('input', () => {
+    if (input.value) {
+      fileBytes = null;
+      fileInput.value = '';
+      fileInfo.textContent = 'Files are read locally and never uploaded.';
+    }
+    d();
+  });
+  encSel.addEventListener('change', compute);
+  $('[data-run]', root).addEventListener('click', compute);
+  $('[data-clear]', root).addEventListener('click', () => {
+    input.value = '';
+    fileBytes = null;
+    fileInput.value = '';
+    fileInfo.textContent = 'Files are read locally and never uploaded.';
+    out.innerHTML = '';
+    setStatus(status, 'none', '');
+    input.focus();
+  });
+</script>
+
+<style>
+  .copy-hash {
+    padding: 2px 8px;
+    font-size: 0.78rem;
+    margin-left: 6px;
+  }
+  [data-out] td [data-val] {
+    overflow-wrap: anywhere;
+  }
+</style>

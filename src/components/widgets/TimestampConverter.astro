@@ -1,0 +1,220 @@
+---
+// Unix timestamp <-> calendar date, any IANA time zone. Auto-detects
+// seconds vs milliseconds vs microseconds by magnitude.
+---
+
+<div class="tool" data-widget="timestamp">
+  <div class="controls">
+    <label>Time zone
+      <select data-tz></select>
+    </label>
+    <button type="button" data-now>Use current time</button>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="ts-num">Unix timestamp</label>
+      <input type="text" id="ts-num" spellcheck="false" inputmode="numeric" autocomplete="off"
+        placeholder="1700000000 or 1700000000000" />
+      <span class="hint" data-unit>&nbsp;</span>
+    </div>
+    <div class="field">
+      <label for="ts-date">Date &amp; time</label>
+      <input type="text" id="ts-date" spellcheck="false" autocomplete="off"
+        placeholder="2023-11-14 22:13:20 or an ISO 8601 string" />
+      <span class="hint">Parsed in the selected time zone when no offset is given.</span>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="result" style="margin-top:6px">
+    <table class="kv"><tbody data-out></tbody></table>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" data-copy="#ts-iso-copy">Copy ISO 8601</button>
+    <button type="button" data-clear>Clear</button>
+    <input type="text" id="ts-iso-copy" class="visually-hidden" readonly aria-hidden="true" />
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce, escapeHtml } from '../../scripts/common';
+
+  const root = $('[data-widget="timestamp"]');
+  const numEl = $<HTMLInputElement>('#ts-num', root);
+  const dateEl = $<HTMLInputElement>('#ts-date', root);
+  const tzSel = $<HTMLSelectElement>('[data-tz]', root);
+  const status = $('[data-status]', root);
+  const outEl = $('[data-out]', root);
+  const unitEl = $('[data-unit]', root);
+  const isoCopy = $<HTMLInputElement>('#ts-iso-copy', root);
+
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  let zones: string[] = ['UTC'];
+  try {
+    // @ts-ignore
+    if (typeof Intl.supportedValuesOf === 'function') zones = ['UTC', ...Intl.supportedValuesOf('timeZone')];
+  } catch {}
+  if (!zones.includes(localTz)) zones.push(localTz);
+  tzSel.innerHTML = [...new Set(zones)]
+    .map((z) => `<option${z === localTz ? ' selected' : ''}>${z}</option>`)
+    .join('');
+
+  // Offset (ms) of a given instant in an IANA zone, via formatToParts.
+  function zoneOffsetMs(date: Date, tz: string): number {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    const p = Object.fromEntries(dtf.formatToParts(date).map((x) => [x.type, x.value]));
+    const asUTC = Date.UTC(
+      +p.year,
+      +p.month - 1,
+      +p.day,
+      +p.hour,
+      +p.minute,
+      +p.second,
+    );
+    return asUTC - date.getTime();
+  }
+
+  function parseInZone(text: string, tz: string): number | null {
+    const t = text.trim();
+    if (!t) return null;
+    // Has explicit offset or Z? Let Date handle it.
+    if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(t)) {
+      const d = Date.parse(t);
+      return isNaN(d) ? null : d;
+    }
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)?$/.exec(t);
+    if (!m) {
+      const d = Date.parse(t);
+      return isNaN(d) ? null : d;
+    }
+    const [, y, mo, da, h = '0', mi = '0', s = '0', ms = '0'] = m;
+    const naiveUTC = Date.UTC(+y, +mo - 1, +da, +h, +mi, +s, +ms.padEnd(3, '0'));
+    const guess = new Date(naiveUTC);
+    const off = zoneOffsetMs(guess, tz);
+    return naiveUTC - off;
+  }
+
+  function relative(ms: number): string {
+    const diff = ms - Date.now();
+    const abs = Math.abs(diff);
+    const units: [number, Intl.RelativeTimeFormatUnit][] = [
+      [31536000000, 'year'],
+      [2592000000, 'month'],
+      [86400000, 'day'],
+      [3600000, 'hour'],
+      [60000, 'minute'],
+      [1000, 'second'],
+    ];
+    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    for (const [size, unit] of units) {
+      if (abs >= size || unit === 'second') return rtf.format(Math.round(diff / size), unit);
+    }
+    return 'now';
+  }
+
+  function render(ms: number, note: string) {
+    isoCopy.value = new Date(ms).toISOString();
+    const inZone = new Intl.DateTimeFormat('en-CA', {
+      timeZone: tzSel.value,
+      dateStyle: 'full',
+      timeStyle: 'long',
+      hourCycle: 'h23',
+    }).format(new Date(ms));
+    const rows: [string, string][] = [
+      ['Unix seconds', String(Math.floor(ms / 1000))],
+      ['Unix milliseconds', String(ms)],
+      ['ISO 8601 (UTC)', new Date(ms).toISOString()],
+      [`Local to ${tzSel.value}`, inZone],
+      ['RFC / UTC string', new Date(ms).toUTCString()],
+      ['Relative', relative(ms)],
+    ];
+    outEl.innerHTML = rows
+      .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`)
+      .join('');
+    setStatus(status, 'ok', note);
+  }
+
+  function fromNumber() {
+    const raw = numEl.value.trim().replace(/[_,\s]/g, '');
+    if (!raw) return false;
+    if (!/^-?\d+$/.test(raw)) {
+      setStatus(status, 'err', 'Enter digits only for a Unix timestamp');
+      return true;
+    }
+    const n = Number(raw);
+    let ms: number;
+    let unit: string;
+    const digits = raw.replace('-', '').length;
+    if (digits >= 16) {
+      ms = Math.round(n / 1000);
+      unit = 'microseconds';
+    } else if (digits >= 12) {
+      ms = n;
+      unit = 'milliseconds';
+    } else {
+      ms = n * 1000;
+      unit = 'seconds';
+    }
+    unitEl.textContent = `Interpreted as ${unit}.`;
+    render(ms, `From Unix ${unit}`);
+    return true;
+  }
+
+  function fromDate() {
+    const ms = parseInZone(dateEl.value, tzSel.value);
+    if (ms === null) {
+      setStatus(status, 'err', 'Could not parse that date. Try YYYY-MM-DD HH:MM:SS or a full ISO string.');
+      return;
+    }
+    render(ms, `Parsed in ${tzSel.value}`);
+  }
+
+  const d = debounce(() => {
+    if (document.activeElement === dateEl && dateEl.value) {
+      unitEl.textContent = ' ';
+      fromDate();
+    } else if (numEl.value) {
+      fromNumber();
+    } else if (dateEl.value) {
+      fromDate();
+    } else {
+      outEl.innerHTML = '';
+      setStatus(status, 'none', '');
+    }
+  }, 150);
+
+  numEl.addEventListener('input', () => {
+    if (numEl.value) dateEl.value = '';
+    d();
+  });
+  dateEl.addEventListener('input', () => {
+    if (dateEl.value) numEl.value = '';
+    d();
+  });
+  tzSel.addEventListener('change', d);
+  $('[data-now]', root).addEventListener('click', () => {
+    numEl.value = String(Date.now());
+    dateEl.value = '';
+    fromNumber();
+  });
+  $('[data-clear]', root).addEventListener('click', () => {
+    numEl.value = '';
+    dateEl.value = '';
+    unitEl.textContent = ' ';
+    outEl.innerHTML = '';
+    setStatus(status, 'none', '');
+  });
+  wireCopyButtons(root);
+</script>

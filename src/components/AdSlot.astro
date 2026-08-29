@@ -1,0 +1,29 @@
+---
+// Dormant ad slot. Reserves layout space so enabling AdSense later causes no
+// CLS, but renders nothing billable until GOOGLE_ADSENSE_CLIENT is set and the
+// loader script is added to BaseLayout. Per the plan, do not apply to AdSense
+// until the site reaches ~30–50k monthly sessions.
+interface Props {
+  slot?: string;
+  label?: string;
+}
+const { label = 'Advertisement' } = Astro.props;
+const ADSENSE_CLIENT = ''; // e.g. "ca-pub-XXXXXXXXXXXXXXXX" — leave empty to stay dormant
+---
+
+{
+  ADSENSE_CLIENT ? (
+    <ins
+      class="adsbygoogle"
+      style="display:block"
+      data-ad-client={ADSENSE_CLIENT}
+      data-ad-slot={Astro.props.slot}
+      data-ad-format="auto"
+      data-full-width-responsive="true"
+    />
+  ) : (
+    <div class="ad-slot" aria-hidden="true" data-ad-placeholder>
+      {label}
+    </div>
+  )
+}

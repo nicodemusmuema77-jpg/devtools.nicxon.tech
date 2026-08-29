@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/tools';
+
+const updated = '2026-08-29';
+---
+
+<BaseLayout
+  title="Privacy"
+  description={`How ${SITE.name} handles your data: all tool processing happens in your browser, nothing you paste or upload is transmitted to a server.`}
+  path="/privacy/"
+  image="/og-image.png"
+>
+  <h1 itemprop="name">Privacy</h1>
+  <p class="hint" itemprop="description">Last updated {updated}</p>
+
+  <div class="prose">
+    <h2>The short version</h2>
+    <p>
+      Everything you type, paste, or open in a tool on this site is processed
+      <strong>locally in your browser</strong>. It is never sent to a server,
+      because there is no server-side component and no upload endpoint in the
+      site’s code. This applies to every tool: JSON and YAML formatting, Base64,
+      URL encoding, JWT decoding, hashing, HMAC, UUID/ULID generation, cron,
+      regex, timestamps, and text diff.
+    </p>
+
+    <h2>Files</h2>
+    <p>
+      Tools that accept a file (Base64, hash generator) read it with the
+      browser’s <code>FileReader</code>/<code>File</code> APIs into memory on
+      your device. The bytes are used to compute the result shown on screen and
+      are discarded when you close or reload the page. They are not uploaded.
+    </p>
+
+    <h2>What the site itself collects</h2>
+    <p>
+      The pages are static files served over HTTPS. The site does not set
+      tracking or advertising cookies and does not run a third-party analytics
+      product that profiles you.
+      {
+        SITE.cfBeaconToken
+          ? ' Aggregate, cookieless traffic counts are collected via Cloudflare Web Analytics (page URL, referrer, country, browser — no cross-site identifier).'
+          : ' No analytics beacon is currently loaded.'
+      }
+      As with any website, the hosting provider (GitHub Pages) and the CDN in
+      front of it may record standard request logs — IP address, timestamp, and
+      requested URL — for security and abuse prevention. Those logs are the
+      provider’s, not ours, and are not linked to anything you enter into a tool.
+    </p>
+
+    <h2>Local storage</h2>
+    <p>
+      The only thing stored in your browser is your colour-theme choice
+      (<code>localStorage</code> key <code>theme</code>), so the site remembers
+      light or dark mode. Clearing site data removes it. No tool input is
+      persisted.
+    </p>
+
+    <h2>Advertising</h2>
+    <p>
+      This site does not currently display ads. If contextual advertising is
+      added later, this section will be updated to name the provider and link to
+      its data practices before any ad code is loaded.
+    </p>
+
+    <h2>Third-party libraries</h2>
+    <p>
+      Tool widgets bundle a few open-source libraries (js-yaml, PapaParse,
+      js-md5, cronstrue, cron-parser, jsdiff). They are compiled into the page at
+      build time and run in your browser like the rest of the page code. They
+      make no network requests.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>,
+      or via the <a href="/contact/">contact form</a>.
+    </p>
+  </div>
+</BaseLayout>

@@ -1,0 +1,116 @@
+---
+// CSV <-> JSON. CSV parsing/serialising via papaparse.
+---
+
+<div class="tool" data-widget="csv-json">
+  <div class="controls">
+    <label>Direction
+      <select data-dir>
+        <option value="c2j" selected>CSV → JSON</option>
+        <option value="j2c">JSON → CSV</option>
+      </select>
+    </label>
+    <label>Delimiter
+      <select data-delim>
+        <option value="" selected>Auto</option>
+        <option value=",">Comma</option>
+        <option value=";">Semicolon</option>
+        <option value="\t">Tab</option>
+        <option value="|">Pipe</option>
+      </select>
+    </label>
+    <label data-c2j-only><input type="checkbox" data-header checked /> First row is header</label>
+    <label data-c2j-only><input type="checkbox" data-dynamic checked /> Infer numbers &amp; booleans</label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="cj-in">Input</label>
+      <textarea id="cj-in" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder={'name,age,active\nAda,36,true\nGrace,41,false'}></textarea>
+    </div>
+    <div class="field">
+      <label for="cj-out">Output</label>
+      <textarea id="cj-out" spellcheck="false" readonly placeholder="Converted output appears here."></textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Convert</button>
+    <button type="button" data-copy="#cj-out">Copy output</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, $all, wireCopyButtons, setStatus, debounce } from '../../scripts/common';
+  import Papa from 'papaparse';
+
+  const root = $('[data-widget="csv-json"]');
+  const input = $<HTMLTextAreaElement>('#cj-in', root);
+  const output = $<HTMLTextAreaElement>('#cj-out', root);
+  const status = $('[data-status]', root);
+  const dirSel = $<HTMLSelectElement>('[data-dir]', root);
+  const delimSel = $<HTMLSelectElement>('[data-delim]', root);
+  const headerChk = $<HTMLInputElement>('[data-header]', root);
+  const dynChk = $<HTMLInputElement>('[data-dynamic]', root);
+
+  function syncControls() {
+    const c2j = dirSel.value === 'c2j';
+    $all('[data-c2j-only]', root).forEach((el) => ((el as HTMLElement).style.display = c2j ? '' : 'none'));
+  }
+
+  function run() {
+    const src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    const delim = delimSel.value === '\\t' ? '\t' : delimSel.value;
+    try {
+      if (dirSel.value === 'c2j') {
+        const res = Papa.parse(src.trim(), {
+          header: headerChk.checked,
+          dynamicTyping: dynChk.checked,
+          skipEmptyLines: true,
+          delimiter: delim || undefined,
+        });
+        if (res.errors.length) {
+          const e = res.errors[0];
+          setStatus(status, 'err', `Row ${e.row ?? '?'}: ${e.message}`);
+          output.value = '';
+          return;
+        }
+        output.value = JSON.stringify(res.data, null, 2);
+        const n = (res.data as unknown[]).length;
+        setStatus(status, 'ok', `${n} row${n === 1 ? '' : 's'} · delimiter "${res.meta.delimiter}"`);
+      } else {
+        const data = JSON.parse(src);
+        if (!Array.isArray(data)) throw new Error('JSON must be an array of objects or arrays');
+        const csv = Papa.unparse(data, { delimiter: delim || ',' });
+        output.value = csv;
+        setStatus(status, 'ok', `${data.length} row${data.length === 1 ? '' : 's'}`);
+      }
+    } catch (e) {
+      output.value = '';
+      setStatus(status, 'err', e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const runDebounced = debounce(run, 180);
+  input.addEventListener('input', runDebounced);
+  [dirSel, delimSel].forEach((el) => el.addEventListener('change', () => { syncControls(); run(); }));
+  [headerChk, dynChk].forEach((el) => el.addEventListener('change', run));
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-clear]', root).addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+    setStatus(status, 'none', '');
+    input.focus();
+  });
+  syncControls();
+  wireCopyButtons(root);
+</script>

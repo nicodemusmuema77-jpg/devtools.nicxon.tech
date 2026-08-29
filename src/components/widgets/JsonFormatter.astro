@@ -1,0 +1,118 @@
+---
+// JSON formatter / validator. Pretty-print, minify, sort keys, and report the
+// exact line/column of a syntax error.
+---
+
+<div class="tool" data-widget="json-formatter">
+  <div class="controls">
+    <label>Indent
+      <select data-indent>
+        <option value="2" selected>2 spaces</option>
+        <option value="4">4 spaces</option>
+        <option value="\t">Tab</option>
+        <option value="0">Minify</option>
+      </select>
+    </label>
+    <label><input type="checkbox" data-sort /> Sort keys</label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="jf-in">Input JSON</label>
+      <textarea id="jf-in" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder='{"hello":"world","nums":[3,1,2]}'></textarea>
+    </div>
+    <div class="field">
+      <label for="jf-out">Output</label>
+      <textarea id="jf-out" spellcheck="false" readonly placeholder="Formatted JSON appears here."></textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Format</button>
+    <button type="button" data-copy="#jf-out">Copy output</button>
+    <button type="button" data-sample>Load sample</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce } from '../../scripts/common';
+
+  const root = $('[data-widget="json-formatter"]');
+  const input = $<HTMLTextAreaElement>('#jf-in', root);
+  const output = $<HTMLTextAreaElement>('#jf-out', root);
+  const status = $('[data-status]', root);
+  const indentSel = $<HTMLSelectElement>('[data-indent]', root);
+  const sortChk = $<HTMLInputElement>('[data-sort]', root);
+
+  const SAMPLE =
+    '{"id":42,"name":"widget","tags":["b","a","c"],"meta":{"z":1,"a":2},"active":true,"price":9.9}';
+
+  function sortKeys(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(sortKeys);
+    if (value && typeof value === 'object') {
+      return Object.keys(value as Record<string, unknown>)
+        .sort()
+        .reduce((acc, k) => {
+          acc[k] = sortKeys((value as Record<string, unknown>)[k]);
+          return acc;
+        }, {} as Record<string, unknown>);
+    }
+    return value;
+  }
+
+  // Turn "Unexpected token } in JSON at position 57" into line/column.
+  function locate(src: string, err: unknown): string {
+    const msg = err instanceof Error ? err.message : String(err);
+    const m = /position (\d+)/.exec(msg);
+    if (!m) return msg;
+    const pos = Number(m[1]);
+    const upto = src.slice(0, pos);
+    const line = upto.split('\n').length;
+    const col = pos - upto.lastIndexOf('\n');
+    return `${msg.replace(/ in JSON.*/, '')} — line ${line}, column ${col}`;
+  }
+
+  function run() {
+    const src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(src);
+    } catch (e) {
+      output.value = '';
+      setStatus(status, 'err', 'Invalid JSON: ' + locate(src, e));
+      return;
+    }
+    if (sortChk.checked) parsed = sortKeys(parsed);
+    const raw = indentSel.value;
+    const indent = raw === '0' ? undefined : raw === '\\t' ? '\t' : Number(raw);
+    output.value = JSON.stringify(parsed, null, indent as number | string | undefined);
+    const bytes = new TextEncoder().encode(output.value).length;
+    setStatus(status, 'ok', `Valid JSON · ${bytes.toLocaleString()} bytes out`);
+  }
+
+  const runDebounced = debounce(run, 160);
+  input.addEventListener('input', runDebounced);
+  indentSel.addEventListener('change', run);
+  sortChk.addEventListener('change', run);
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-sample]', root).addEventListener('click', () => {
+    input.value = SAMPLE;
+    run();
+  });
+  $('[data-clear]', root).addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+    setStatus(status, 'none', '');
+    input.focus();
+  });
+  wireCopyButtons(root);
+</script>

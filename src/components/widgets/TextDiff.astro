@@ -1,0 +1,111 @@
+---
+// Two-pane text diff, word- or line-level, via jsdiff.
+---
+
+<div class="tool" data-widget="text-diff">
+  <div class="controls">
+    <label>Granularity
+      <select data-mode>
+        <option value="words" selected>Word</option>
+        <option value="lines">Line</option>
+        <option value="chars">Character</option>
+      </select>
+    </label>
+    <label><input type="checkbox" data-trim /> Ignore leading/trailing whitespace</label>
+    <label><input type="checkbox" data-ci /> Ignore case</label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="td-a">Original</label>
+      <textarea id="td-a" spellcheck="false" autocapitalize="off" autocomplete="off">The quick brown fox jumps over the lazy dog.</textarea>
+    </div>
+    <div class="field">
+      <label for="td-b">Changed</label>
+      <textarea id="td-b" spellcheck="false" autocapitalize="off" autocomplete="off">The quick red fox leaps over the lazy dog!</textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="field" style="margin-top:6px">
+    <span class="field-label">Diff — <ins>additions</ins>, <del>deletions</del></span>
+    <div class="result"><div class="diff" data-out></div></div>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" data-swap>Swap sides</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, setStatus, debounce, escapeHtml } from '../../scripts/common';
+  import { diffWordsWithSpace, diffLines, diffChars } from 'diff';
+
+  const root = $('[data-widget="text-diff"]');
+  const a = $<HTMLTextAreaElement>('#td-a', root);
+  const b = $<HTMLTextAreaElement>('#td-b', root);
+  const status = $('[data-status]', root);
+  const outEl = $('[data-out]', root);
+  const modeSel = $<HTMLSelectElement>('[data-mode]', root);
+  const trimChk = $<HTMLInputElement>('[data-trim]', root);
+  const ciChk = $<HTMLInputElement>('[data-ci]', root);
+
+  function run() {
+    let left = a.value;
+    let right = b.value;
+    if (!left && !right) {
+      outEl.innerHTML = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    const opts = { ignoreCase: ciChk.checked };
+    const fn =
+      modeSel.value === 'lines'
+        ? () => diffLines(left, right, { ...opts, ignoreWhitespace: trimChk.checked })
+        : modeSel.value === 'chars'
+          ? () => diffChars(left, right, opts)
+          : () => diffWordsWithSpace(left, right, opts);
+    if (trimChk.checked && modeSel.value !== 'lines') {
+      left = left.trim();
+      right = right.trim();
+    }
+    const parts = fn();
+    let added = 0;
+    let removed = 0;
+    const html = parts
+      .map((p) => {
+        const text = escapeHtml(p.value);
+        if (p.added) {
+          added += p.value.length;
+          return `<ins>${text}</ins>`;
+        }
+        if (p.removed) {
+          removed += p.value.length;
+          return `<del>${text}</del>`;
+        }
+        return text;
+      })
+      .join('');
+    outEl.innerHTML = html || '<span class="hint">Identical</span>';
+    if (!added && !removed) setStatus(status, 'ok', 'Texts are identical');
+    else setStatus(status, 'warn', `+${added} inserted · −${removed} deleted (characters)`);
+  }
+
+  const d = debounce(run, 150);
+  [a, b].forEach((el) => el.addEventListener('input', d));
+  [modeSel, trimChk, ciChk].forEach((el) => el.addEventListener('change', run));
+  $('[data-swap]', root).addEventListener('click', () => {
+    [a.value, b.value] = [b.value, a.value];
+    run();
+  });
+  $('[data-clear]', root).addEventListener('click', () => {
+    a.value = '';
+    b.value = '';
+    outEl.innerHTML = '';
+    setStatus(status, 'none', '');
+    a.focus();
+  });
+  run();
+</script>

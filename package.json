@@ -1,0 +1,32 @@
+{
+  "name": "devtools-nicxon",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Client-side developer format & encoding tools — devtools.nicxon.tech",
+  "scripts": {
+    "dev": "astro dev",
+    "build:llms": "node scripts/build-llms-full.mjs",
+    "build:astro": "astro build",
+    "build": "npm run build:astro && npm run build:llms",
+    "preview": "astro preview",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.3.0",
+    "astro": "^5.6.1",
+    "cron-parser": "^4.9.0",
+    "cronstrue": "^2.50.0",
+    "diff": "^5.2.0",
+    "js-md5": "^0.8.3",
+    "js-yaml": "^4.1.0",
+    "papaparse": "^5.4.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/diff": "^5.2.1",
+    "@types/js-yaml": "^4.0.9",
+    "@types/papaparse": "^5.3.14",
+    "typescript": "^5.9.3"
+  }
+}

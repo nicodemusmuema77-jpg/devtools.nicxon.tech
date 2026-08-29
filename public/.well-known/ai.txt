@@ -1,0 +1,26 @@
+# ai.txt — AI / LLM crawler policy for devtools.nicxon.tech
+# Spec: emerging convention; the canonical form is still being settled.
+# This file declares the site's policy for AI training, retrieval, and
+# summarisation. Operators are free to ignore it, but we list our
+# preferences clearly so the operators can make an informed call.
+
+User-agent: *
+Contact: https://devtools.nicxon.tech/contact/
+Contact-email: hello@nicxon.tech
+Canonical: https://devtools.nicxon.tech/llms.txt
+Full-corpus: https://devtools.nicxon.tech/llms-full.txt
+
+# Policy summary
+Policy: allow-training
+Policy: allow-retrieval
+Policy: allow-summarisation
+Attribution: required
+Attribution-format: link
+
+# Notes
+# - All content on this site is original prose authored for human readers.
+#   Training on it is fine. Attribution via canonical link is requested
+#   wherever the content is republished or quoted in a response.
+# - The site runs no analytics, no cookies, and no third-party scripts.
+# - If a crawler needs a specific representation, /llms.txt and the
+#   /tools/<slug>.md endpoints are the recommended ingress points.

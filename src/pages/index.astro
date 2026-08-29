@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { CATEGORIES, TOOLS, toolsInCategory, SITE } from '../lib/tools';
+import type { CategoryKey } from '../lib/tools';
+import { softwareApplicationLd } from '../lib/seo';
+
+const order: CategoryKey[] = ['format', 'encode', 'crypto', 'generate', 'time', 'text'];
+---
+
+<BaseLayout
+  title={SITE.name}
+  description={SITE.description}
+  path="/"
+  image="/og-image.png"
+>
+  <section class="hero">
+    <h1 itemprop="name">Developer format &amp; encoding tools</h1>
+    <p class="lead" itemprop="description">
+      {TOOLS.length} small utilities for the things you do between writing code —
+      formatting JSON, decoding a JWT, hashing a file, reading a cron line.
+      Every one runs entirely in your browser.
+    </p>
+    <span class="privacy-badge">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      No uploads · no accounts · no tracking cookies
+    </span>
+  </section>
+
+  {
+    order.map((key) => (
+      <section class="cat" id={key}>
+        <h2>{CATEGORIES[key].title}</h2>
+        <p>{CATEGORIES[key].blurb}</p>
+        <div class="tool-grid">
+          {toolsInCategory(key).map((t) => (
+            <a class="card" href={`/tools/${t.slug}/`}>
+              <strong>{t.name}</strong>
+              <span>{t.blurb}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="cat">
+    <h2>How this site works</h2>
+    <p>
+      Each tool is a static HTML page with a small JavaScript widget. When you
+      paste text or pick a file, the processing happens in your browser using
+      built-in Web APIs — <code>JSON.parse</code>, <code>TextEncoder</code>,
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto">SubtleCrypto</a>,
+      and a few small bundled libraries. There is no backend and no upload
+      endpoint anywhere in the codebase, so your data cannot leave the page even
+      by accident. See the <a href="/privacy/">privacy page</a> for specifics.
+    </p>
+  </section>
+
+  <JsonLd data={softwareApplicationLd()} />
+</BaseLayout>

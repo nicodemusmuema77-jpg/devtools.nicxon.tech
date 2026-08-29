@@ -1,0 +1,136 @@
+---
+// Cron expression: raw entry + per-field pickers, plain-English via cronstrue,
+// next 5 runs via cron-parser in a chosen IANA time zone.
+---
+
+<div class="tool" data-widget="cron">
+  <div class="field">
+    <label for="cron-expr">Cron expression (5 fields: minute hour day-of-month month day-of-week)</label>
+    <input type="text" id="cron-expr" value="*/15 9-17 * * 1-5" spellcheck="false"
+      autocapitalize="off" autocomplete="off" />
+  </div>
+
+  <div class="controls" style="margin-top:12px">
+    <label>Minute <input type="text" data-f="0" value="*/15" style="width:80px" /></label>
+    <label>Hour <input type="text" data-f="1" value="9-17" style="width:80px" /></label>
+    <label>Day (month) <input type="text" data-f="2" value="*" style="width:70px" /></label>
+    <label>Month <input type="text" data-f="3" value="*" style="width:70px" /></label>
+    <label>Day (week) <input type="text" data-f="4" value="1-5" style="width:70px" /></label>
+  </div>
+
+  <div class="controls">
+    <label>Time zone
+      <select data-tz></select>
+    </label>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="field" style="margin-top:6px">
+    <span class="field-label">In plain English</span>
+    <div class="result"><pre data-english>&#8203;</pre></div>
+  </div>
+
+  <div class="field" style="margin-top:12px">
+    <span class="field-label">Next 5 runs</span>
+    <div class="result"><table class="kv"><tbody data-runs></tbody></table></div>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" data-copy="#cron-expr">Copy expression</button>
+    <button type="button" data-clear>Reset</button>
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce, escapeHtml } from '../../scripts/common';
+  import cronstrue from 'cronstrue';
+  import parser from 'cron-parser';
+
+  const root = $('[data-widget="cron"]');
+  const exprEl = $<HTMLInputElement>('#cron-expr', root);
+  const fields = Array.from(root.querySelectorAll<HTMLInputElement>('[data-f]'));
+  const tzSel = $<HTMLSelectElement>('[data-tz]', root);
+  const status = $('[data-status]', root);
+  const englishEl = $('[data-english]', root);
+  const runsEl = $('[data-runs]', root);
+
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  let zones: string[] = ['UTC'];
+  try {
+    // @ts-ignore - supportedValuesOf is widely available in 2023+ browsers
+    if (typeof Intl.supportedValuesOf === 'function') zones = ['UTC', ...Intl.supportedValuesOf('timeZone')];
+  } catch {}
+  if (!zones.includes(localTz)) zones.push(localTz);
+  tzSel.innerHTML = [...new Set(zones)]
+    .map((z) => `<option${z === localTz ? ' selected' : ''}>${z}</option>`)
+    .join('');
+
+  const DEFAULT = '*/15 9-17 * * 1-5';
+
+  function fieldsToExpr(): string {
+    return fields.map((f) => f.value.trim() || '*').join(' ');
+  }
+  function exprToFields(expr: string) {
+    const parts = expr.trim().split(/\s+/);
+    if (parts.length === 5) fields.forEach((f, i) => (f.value = parts[i]));
+  }
+
+  function run() {
+    const expr = exprEl.value.trim();
+    const parts = expr.split(/\s+/);
+    if (parts.length !== 5) {
+      setStatus(status, 'err', `Expected exactly 5 fields, got ${parts.length}. Second-level (6-field) cron is not supported here.`);
+      englishEl.textContent = '​';
+      runsEl.innerHTML = '';
+      return;
+    }
+    try {
+      englishEl.textContent = cronstrue.toString(expr, { verbose: true, throwExceptionOnParseError: true });
+    } catch (e) {
+      englishEl.textContent = '​';
+      setStatus(status, 'err', e instanceof Error ? e.message : String(e));
+      runsEl.innerHTML = '';
+      return;
+    }
+    try {
+      const it = parser.parseExpression(expr, { tz: tzSel.value, currentDate: new Date() });
+      const rows: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const d = it.next().toDate();
+        const inTz = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tzSel.value,
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          hour12: false,
+        }).format(d);
+        rows.push(`<tr><th>#${i + 1}</th><td>${escapeHtml(inTz)} <span class="explain">${d.toISOString()}</span></td></tr>`);
+      }
+      runsEl.innerHTML = rows.join('');
+      setStatus(status, 'ok', `Valid · times shown in ${tzSel.value}`);
+    } catch (e) {
+      runsEl.innerHTML = '';
+      setStatus(status, 'err', 'Could not compute run times: ' + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  const d = debounce(run, 160);
+  exprEl.addEventListener('input', () => {
+    exprToFields(exprEl.value);
+    d();
+  });
+  fields.forEach((f) =>
+    f.addEventListener('input', () => {
+      exprEl.value = fieldsToExpr();
+      d();
+    }),
+  );
+  tzSel.addEventListener('change', run);
+  $('[data-clear]', root).addEventListener('click', () => {
+    exprEl.value = DEFAULT;
+    exprToFields(DEFAULT);
+    run();
+  });
+  run();
+  wireCopyButtons(root);
+</script>

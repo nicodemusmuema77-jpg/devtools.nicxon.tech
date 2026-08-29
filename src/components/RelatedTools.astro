@@ -1,0 +1,25 @@
+---
+import { relatedTools } from '../lib/tools';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const items = relatedTools(slug);
+---
+
+{
+  items.length > 0 && (
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Related tools</h2>
+      <div class="grid">
+        {items.map((t) => (
+          <a class="card" href={`/tools/${t.slug}/`}>
+            <strong>{t.name}</strong>
+            <span>{t.blurb}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )
+}

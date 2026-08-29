@@ -1,0 +1,135 @@
+---
+// JavaScript regex tester: flag toggles, highlighted matches, capture groups.
+---
+
+<div class="tool" data-widget="regex-tester">
+  <div class="field">
+    <label for="rx-pat">Pattern</label>
+    <input type="text" id="rx-pat" spellcheck="false" autocapitalize="off" autocomplete="off"
+      value={"(\\w+)@(\\w+)\\.(\\w{2,})"} />
+  </div>
+
+  <div class="controls" style="margin-top:10px">
+    <label><input type="checkbox" data-flag="g" checked /> g <span class="hint">global</span></label>
+    <label><input type="checkbox" data-flag="i" /> i <span class="hint">ignore case</span></label>
+    <label><input type="checkbox" data-flag="m" /> m <span class="hint">multiline</span></label>
+    <label><input type="checkbox" data-flag="s" /> s <span class="hint">dotall</span></label>
+    <label><input type="checkbox" data-flag="u" /> u <span class="hint">unicode</span></label>
+    <label><input type="checkbox" data-flag="y" /> y <span class="hint">sticky</span></label>
+  </div>
+
+  <div class="field" style="margin-top:12px">
+    <label for="rx-text">Test string</label>
+    <textarea id="rx-text" spellcheck="false" autocapitalize="off" autocomplete="off"
+      placeholder="Paste text to test against">Contact ada@example.com or grace@dev.io for access.</textarea>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="field" style="margin-top:6px">
+    <span class="field-label">Highlighted matches</span>
+    <div class="result"><div class="diff" data-highlight></div></div>
+  </div>
+
+  <div class="field" style="margin-top:12px">
+    <span class="field-label">Matches &amp; capture groups</span>
+    <div class="result"><table class="kv"><tbody data-groups></tbody></table></div>
+  </div>
+</div>
+
+<script>
+  import { $, $all, setStatus, debounce, escapeHtml } from '../../scripts/common';
+
+  const root = $('[data-widget="regex-tester"]');
+  const patEl = $<HTMLInputElement>('#rx-pat', root);
+  const textEl = $<HTMLTextAreaElement>('#rx-text', root);
+  const status = $('[data-status]', root);
+  const hlEl = $('[data-highlight]', root);
+  const groupsEl = $('[data-groups]', root);
+  const flagBoxes = $all<HTMLInputElement>('[data-flag]', root);
+
+  function flags(): string {
+    return flagBoxes
+      .filter((b) => b.checked)
+      .map((b) => b.dataset.flag)
+      .join('');
+  }
+
+  function run() {
+    const pat = patEl.value;
+    const text = textEl.value;
+    if (!pat) {
+      setStatus(status, 'none', '');
+      hlEl.textContent = '';
+      groupsEl.innerHTML = '';
+      return;
+    }
+    let re: RegExp;
+    try {
+      re = new RegExp(pat, flags());
+    } catch (e) {
+      setStatus(status, 'err', 'Invalid pattern: ' + (e instanceof Error ? e.message : String(e)));
+      hlEl.textContent = '';
+      groupsEl.innerHTML = '';
+      return;
+    }
+
+    const matches: RegExpExecArray[] = [];
+    if (re.global || re.sticky) {
+      let m: RegExpExecArray | null;
+      let guard = 0;
+      while ((m = re.exec(text)) !== null) {
+        matches.push(m);
+        if (m[0] === '') re.lastIndex++;
+        if (++guard > 10000) break;
+      }
+    } else {
+      const m = re.exec(text);
+      if (m) matches.push(m);
+    }
+
+    // highlight
+    let html = '';
+    let cursor = 0;
+    for (const m of matches) {
+      const start = m.index;
+      const end = start + m[0].length;
+      html += escapeHtml(text.slice(cursor, start));
+      html += `<mark class="match">${escapeHtml(m[0]) || '∅'}</mark>`;
+      cursor = end;
+    }
+    html += escapeHtml(text.slice(cursor));
+    hlEl.innerHTML = html || '<span class="hint">No text</span>';
+
+    // groups table
+    if (!matches.length) {
+      groupsEl.innerHTML = '<tr><td>No matches</td></tr>';
+      setStatus(status, 'warn', 'No matches');
+      return;
+    }
+    const rows: string[] = [];
+    matches.forEach((m, i) => {
+      rows.push(`<tr><th>Match ${i + 1} @ ${m.index}</th><td>${escapeHtml(m[0])}</td></tr>`);
+      for (let g = 1; g < m.length; g++) {
+        rows.push(
+          `<tr><th>&nbsp;&nbsp;group ${g}</th><td>${m[g] === undefined ? '<span class="hint">undefined</span>' : escapeHtml(m[g])}</td></tr>`,
+        );
+      }
+      if (m.groups) {
+        for (const [name, val] of Object.entries(m.groups)) {
+          rows.push(
+            `<tr><th>&nbsp;&nbsp;group &lt;${escapeHtml(name)}&gt;</th><td>${val === undefined ? '<span class="hint">undefined</span>' : escapeHtml(val)}</td></tr>`,
+          );
+        }
+      }
+    });
+    groupsEl.innerHTML = rows.join('');
+    setStatus(status, 'ok', `${matches.length} match${matches.length === 1 ? '' : 'es'} · /${pat}/${flags()}`);
+  }
+
+  const d = debounce(run, 140);
+  patEl.addEventListener('input', d);
+  textEl.addEventListener('input', d);
+  flagBoxes.forEach((b) => b.addEventListener('change', run));
+  run();
+</script>

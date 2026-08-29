@@ -1,0 +1,112 @@
+---
+// JSON <-> YAML converter using js-yaml. Direction auto-detected, overridable.
+---
+
+<div class="tool" data-widget="json-yaml">
+  <div class="controls">
+    <label>Direction
+      <select data-dir>
+        <option value="auto" selected>Auto-detect</option>
+        <option value="j2y">JSON → YAML</option>
+        <option value="y2j">YAML → JSON</option>
+      </select>
+    </label>
+    <label>JSON indent
+      <select data-indent>
+        <option value="2" selected>2</option>
+        <option value="4">4</option>
+        <option value="0">Minify</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="jy-in">Input</label>
+      <textarea id="jy-in" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder={'{\n  "name": "api",\n  "ports": [80, 443]\n}'}></textarea>
+    </div>
+    <div class="field">
+      <label for="jy-out">Output</label>
+      <textarea id="jy-out" spellcheck="false" readonly placeholder="Converted output appears here."></textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Convert</button>
+    <button type="button" data-copy="#jy-out">Copy output</button>
+    <button type="button" data-swap>Use output as input</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce } from '../../scripts/common';
+  import yaml from 'js-yaml';
+
+  const root = $('[data-widget="json-yaml"]');
+  const input = $<HTMLTextAreaElement>('#jy-in', root);
+  const output = $<HTMLTextAreaElement>('#jy-out', root);
+  const status = $('[data-status]', root);
+  const dirSel = $<HTMLSelectElement>('[data-dir]', root);
+  const indentSel = $<HTMLSelectElement>('[data-indent]', root);
+
+  function looksJson(s: string): boolean {
+    const t = s.trim();
+    if (!t) return false;
+    if (t[0] === '{' || t[0] === '[') return true;
+    try {
+      JSON.parse(t);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function run() {
+    const src = input.value;
+    if (!src.trim()) {
+      output.value = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    let dir = dirSel.value;
+    if (dir === 'auto') dir = looksJson(src) ? 'j2y' : 'y2j';
+    try {
+      if (dir === 'j2y') {
+        const obj = JSON.parse(src);
+        output.value = yaml.dump(obj, { indent: 2, lineWidth: 100, noRefs: true, sortKeys: false });
+        setStatus(status, 'ok', 'JSON → YAML');
+      } else {
+        const obj = yaml.load(src, { schema: yaml.JSON_SCHEMA });
+        const raw = indentSel.value;
+        const indent = raw === '0' ? undefined : Number(raw);
+        output.value = JSON.stringify(obj, null, indent);
+        setStatus(status, 'ok', 'YAML → JSON');
+      }
+    } catch (e) {
+      output.value = '';
+      setStatus(status, 'err', (e instanceof Error ? e.message : String(e)).split('\n')[0]);
+    }
+  }
+
+  const runDebounced = debounce(run, 160);
+  input.addEventListener('input', runDebounced);
+  dirSel.addEventListener('change', run);
+  indentSel.addEventListener('change', run);
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-swap]', root).addEventListener('click', () => {
+    if (!output.value) return;
+    input.value = output.value;
+    run();
+  });
+  $('[data-clear]', root).addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+    setStatus(status, 'none', '');
+    input.focus();
+  });
+  wireCopyButtons(root);
+</script>

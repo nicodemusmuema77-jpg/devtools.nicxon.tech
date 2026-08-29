@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/tools';
+
+const hasKey = SITE.web3formsKey && !SITE.web3formsKey.startsWith('REPLACE');
+---
+
+<BaseLayout
+  title="Contact"
+  description={`Get in touch with ${SITE.author} about ${SITE.name} — bug reports, wrong results, corrections, and tool requests.`}
+  path="/contact/"
+  image="/og-image.png"
+>
+  <h1 itemprop="name">Contact</h1>
+
+  <div class="prose">
+    <p itemprop="description">
+      Bug reports, incorrect output, misleading explanations, and requests for
+      new tools are all welcome. If you’re reporting a wrong result, please
+      include the exact input you used so it can be reproduced.
+    </p>
+
+    <form
+      class="stack"
+      action={hasKey ? 'https://api.web3forms.com/submit' : undefined}
+      method={hasKey ? 'POST' : undefined}
+      id="contact-form"
+    >
+      {hasKey && <input type="hidden" name="access_key" value={SITE.web3formsKey} />}
+      <input type="hidden" name="subject" value={`${SITE.name} contact form`} />
+      <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" />
+
+      <div class="field">
+        <label for="cf-name">Name</label>
+        <input type="text" id="cf-name" name="name" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label for="cf-email">Email</label>
+        <input type="email" id="cf-email" name="email" autocomplete="email" required />
+      </div>
+      <div class="field">
+        <label for="cf-msg">Message</label>
+        <textarea id="cf-msg" name="message" rows="6" required style="min-height:150px"></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="primary">Send message</button>
+      </div>
+      <p class="hint" data-formnote>
+        {
+          hasKey
+            ? 'Submissions are delivered by email through Web3Forms. Your message is not stored on this site.'
+            : 'The form is not wired to a backend yet — the button below opens your email client instead.'
+        }
+      </p>
+    </form>
+
+    <p style="margin-top:20px">
+      Prefer email directly? <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
+    </p>
+  </div>
+</BaseLayout>
+
+<script is:inline define:vars={{ email: SITE.contactEmail, hasKey }}>
+  const form = document.getElementById('contact-form');
+  if (form && !hasKey) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const body = `From: ${data.get('name')} <${data.get('email')}>\n\n${data.get('message')}`;
+      window.location.href =
+        `mailto:${email}?subject=${encodeURIComponent('Website contact')}&body=${encodeURIComponent(body)}`;
+    });
+  }
+</script>

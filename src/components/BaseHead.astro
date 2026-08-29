@@ -1,0 +1,87 @@
+---
+import { SITE } from '../lib/tools';
+
+interface Props {
+  title: string;
+  description: string;
+  /** path-absolute canonical, e.g. "/tools/base64/" */
+  path: string;
+  noindex?: boolean;
+  /**
+   * Path-absolute (under SITE.url) of an Open Graph image.
+   * If set, og:image + twitter:card=summary_large_image are emitted.
+   * The dimensions 1200x630 are declared; pass any same-aspect image.
+   */
+  image?: string;
+  /**
+   * Path-absolute URL of an alternate Markdown view of this page,
+   * for LLM ingestion. Emits <link rel="alternate" type="text/markdown" href=...>.
+   */
+  mdHref?: string;
+}
+
+const { title, description, path, noindex = false, image, mdHref } = Astro.props;
+const canonical = new URL(path, SITE.url).href;
+const fullTitle = title === SITE.name ? title : `${title} — ${SITE.name}`;
+const ogImage = image ? new URL(image, SITE.url).href : null;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex, follow" />}
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{ogImage && (
+  <>
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
+  </>
+)}
+<meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+{ogImage && <meta name="twitter:image" content={ogImage} />}
+
+{mdHref && <link rel="alternate" type="text/markdown" href={mdHref} />}
+
+<meta name="author" content={SITE.author} />
+<meta name="generator" content={Astro.generator} />
+
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+{
+  SITE.cfBeaconToken && (
+    <script
+      is:inline
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon={`{"token": "${SITE.cfBeaconToken}"}`}
+    />
+  )
+}
+
+{/* No-flash theme: set data-theme before first paint. */}
+<script is:inline>
+  (function () {
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.setAttribute('data-theme', t);
+      }
+    } catch (e) {}
+  })();
+</script>

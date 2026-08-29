@@ -1,0 +1,20 @@
+---
+import ToolLayout from '../../layouts/ToolLayout.astro';
+import Widget from '../../components/widgets/UuidUlid.astro';
+import content from '../../lib/content/uuid-ulid';
+---
+
+<ToolLayout slug="uuid-ulid" howto={content.howto} faq={content.faq}>
+  <Widget slot="tool" />
+
+  <Fragment slot="content">
+    {
+      content.sections.map((s) => (
+        <>
+          <h2>{s.heading}</h2>
+          <div set:html={s.html} />
+        </>
+      ))
+    }
+  </Fragment>
+</ToolLayout>

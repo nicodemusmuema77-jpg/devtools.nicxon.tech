@@ -1,0 +1,96 @@
+---
+// URL percent-encoding / decoding, component-level or whole-string.
+---
+
+<div class="tool" data-widget="url-encode">
+  <div class="controls">
+    <label>Mode
+      <select data-mode>
+        <option value="enc" selected>Encode</option>
+        <option value="dec">Decode</option>
+      </select>
+    </label>
+    <label>Scope
+      <select data-scope>
+        <option value="component" selected>Component (encodeURIComponent)</option>
+        <option value="full">Full URL (encodeURI)</option>
+        <option value="form">Form / query (x-www-form-urlencoded)</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="url-in">Input</label>
+      <textarea id="url-in" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder="https://example.com/search?q=hello world&lang=en"></textarea>
+    </div>
+    <div class="field">
+      <label for="url-out">Output</label>
+      <textarea id="url-out" spellcheck="false" readonly placeholder="Result appears here."></textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Run</button>
+    <button type="button" data-copy="#url-out">Copy output</button>
+    <button type="button" data-swap>Use output as input</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce } from '../../scripts/common';
+
+  const root = $('[data-widget="url-encode"]');
+  const input = $<HTMLTextAreaElement>('#url-in', root);
+  const output = $<HTMLTextAreaElement>('#url-out', root);
+  const status = $('[data-status]', root);
+  const modeSel = $<HTMLSelectElement>('[data-mode]', root);
+  const scopeSel = $<HTMLSelectElement>('[data-scope]', root);
+
+  function run() {
+    const src = input.value;
+    if (!src) {
+      output.value = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    try {
+      if (modeSel.value === 'enc') {
+        if (scopeSel.value === 'full') output.value = encodeURI(src);
+        else if (scopeSel.value === 'form')
+          output.value = encodeURIComponent(src).replace(/%20/g, '+');
+        else output.value = encodeURIComponent(src);
+        setStatus(status, 'ok', `Encoded · ${output.value.length} chars`);
+      } else {
+        const prepped = scopeSel.value === 'form' ? src.replace(/\+/g, ' ') : src;
+        output.value = scopeSel.value === 'full' ? decodeURI(prepped) : decodeURIComponent(prepped);
+        setStatus(status, 'ok', `Decoded · ${output.value.length} chars`);
+      }
+    } catch (e) {
+      output.value = '';
+      setStatus(status, 'err', 'Malformed input: ' + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  const runDebounced = debounce(run, 140);
+  input.addEventListener('input', runDebounced);
+  [modeSel, scopeSel].forEach((el) => el.addEventListener('change', run));
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-swap]', root).addEventListener('click', () => {
+    if (!output.value) return;
+    input.value = output.value;
+    modeSel.value = modeSel.value === 'enc' ? 'dec' : 'enc';
+    run();
+  });
+  $('[data-clear]', root).addEventListener('click', () => {
+    input.value = '';
+    output.value = '';
+    setStatus(status, 'none', '');
+    input.focus();
+  });
+  wireCopyButtons(root);
+</script>

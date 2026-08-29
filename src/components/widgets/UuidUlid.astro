@@ -1,0 +1,109 @@
+---
+// Bulk UUID v4 (crypto.randomUUID) and ULID (hand-rolled Crockford base32).
+---
+
+<div class="tool" data-widget="uuid-ulid">
+  <div class="controls">
+    <label>Type
+      <select data-type>
+        <option value="uuid" selected>UUID v4</option>
+        <option value="ulid">ULID</option>
+      </select>
+    </label>
+    <label>Count
+      <input type="number" data-count value="10" min="1" max="1000" step="1" style="width:90px" />
+    </label>
+    <label data-uuid-only><input type="checkbox" data-upper /> Uppercase</label>
+    <label data-uuid-only><input type="checkbox" data-nodash /> Remove dashes</label>
+    <label data-uuid-only><input type="checkbox" data-braces /> Wrap in braces</label>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="field" style="margin-top:6px">
+    <label for="uu-out">Output (one per line)</label>
+    <textarea id="uu-out" readonly spellcheck="false" style="min-height:230px"></textarea>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Generate</button>
+    <button type="button" data-copy="#uu-out">Copy all</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, $all, wireCopyButtons, setStatus } from '../../scripts/common';
+
+  const root = $('[data-widget="uuid-ulid"]');
+  const outEl = $<HTMLTextAreaElement>('#uu-out', root);
+  const status = $('[data-status]', root);
+  const typeSel = $<HTMLSelectElement>('[data-type]', root);
+  const countEl = $<HTMLInputElement>('[data-count]', root);
+  const upper = $<HTMLInputElement>('[data-upper]', root);
+  const nodash = $<HTMLInputElement>('[data-nodash]', root);
+  const braces = $<HTMLInputElement>('[data-braces]', root);
+
+  const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford, no I L O U
+
+  function encodeTime(ms: number, len = 10): string {
+    let out = '';
+    for (let i = len - 1; i >= 0; i--) {
+      const mod = ms % 32;
+      out = B32[mod] + out;
+      ms = (ms - mod) / 32;
+    }
+    return out;
+  }
+
+  function encodeRandom(len = 16): string {
+    const bytes = new Uint8Array(len);
+    crypto.getRandomValues(bytes);
+    let out = '';
+    for (let i = 0; i < len; i++) out += B32[bytes[i] % 32];
+    return out;
+  }
+
+  function ulid(): string {
+    return encodeTime(Date.now()) + encodeRandom();
+  }
+
+  function formatUuid(u: string): string {
+    let v = u;
+    if (nodash.checked) v = v.replace(/-/g, '');
+    if (upper.checked) v = v.toUpperCase();
+    if (braces.checked) v = `{${v}}`;
+    return v;
+  }
+
+  function syncControls() {
+    const isUuid = typeSel.value === 'uuid';
+    $all('[data-uuid-only]', root).forEach((el) => ((el as HTMLElement).style.display = isUuid ? '' : 'none'));
+  }
+
+  function run() {
+    let n = Math.floor(Number(countEl.value) || 1);
+    n = Math.min(1000, Math.max(1, n));
+    countEl.value = String(n);
+    const lines: string[] = [];
+    if (typeSel.value === 'uuid') {
+      for (let i = 0; i < n; i++) lines.push(formatUuid(crypto.randomUUID()));
+    } else {
+      // ULIDs generated in the same millisecond are not monotonic here; noted in the copy.
+      for (let i = 0; i < n; i++) lines.push(ulid());
+    }
+    outEl.value = lines.join('\n');
+    setStatus(status, 'ok', `${n} ${typeSel.value === 'uuid' ? 'UUID v4' : 'ULID'} value${n === 1 ? '' : 's'} · CSPRNG`);
+  }
+
+  typeSel.addEventListener('change', () => { syncControls(); run(); });
+  [countEl, upper, nodash, braces].forEach((el) => el.addEventListener('input', run));
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-clear]', root).addEventListener('click', () => {
+    outEl.value = '';
+    setStatus(status, 'none', '');
+  });
+  syncControls();
+  run();
+  wireCopyButtons(root);
+</script>

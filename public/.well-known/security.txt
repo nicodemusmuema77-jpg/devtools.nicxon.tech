@@ -1,0 +1,5 @@
+Contact: https://devtools.nicxon.tech/contact/
+Contact-email: hello@nicxon.tech
+Expires: 2027-08-29T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://devtools.nicxon.tech/.well-known/security.txt

@@ -1,0 +1,127 @@
+---
+// HMAC over a message with a secret key, SHA-1/256/384/512, via SubtleCrypto.
+---
+
+<div class="tool" data-widget="hmac-generator">
+  <div class="controls">
+    <label>Hash
+      <select data-hash>
+        <option>SHA-256</option>
+        <option>SHA-1</option>
+        <option>SHA-384</option>
+        <option>SHA-512</option>
+      </select>
+    </label>
+    <label>Key encoding
+      <select data-keyenc>
+        <option value="utf8" selected>UTF-8 text</option>
+        <option value="hex">Hex</option>
+        <option value="b64">Base64</option>
+      </select>
+    </label>
+    <label>Output
+      <select data-outenc>
+        <option value="hex" selected>Hex</option>
+        <option value="b64">Base64</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row two">
+    <div class="field">
+      <label for="hmac-msg">Message</label>
+      <textarea id="hmac-msg" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder="Message to authenticate"></textarea>
+    </div>
+    <div class="field">
+      <label for="hmac-key">Secret key</label>
+      <textarea id="hmac-key" spellcheck="false" autocapitalize="off" autocomplete="off"
+        placeholder="Shared secret"></textarea>
+    </div>
+  </div>
+
+  <div class="status-line" data-status aria-live="polite"></div>
+
+  <div class="field" style="margin-top:6px">
+    <label for="hmac-out">HMAC</label>
+    <textarea id="hmac-out" readonly spellcheck="false" style="min-height:70px" placeholder="Result appears here."></textarea>
+  </div>
+
+  <div class="btn-row">
+    <button type="button" class="primary" data-run>Compute HMAC</button>
+    <button type="button" data-copy="#hmac-out">Copy</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+</div>
+
+<script>
+  import { $, wireCopyButtons, setStatus, debounce, toHex, toArrayBuffer, bytesToBase64 } from '../../scripts/common';
+
+  const root = $('[data-widget="hmac-generator"]');
+  const msg = $<HTMLTextAreaElement>('#hmac-msg', root);
+  const keyEl = $<HTMLTextAreaElement>('#hmac-key', root);
+  const outEl = $<HTMLTextAreaElement>('#hmac-out', root);
+  const status = $('[data-status]', root);
+  const hashSel = $<HTMLSelectElement>('[data-hash]', root);
+  const keyEncSel = $<HTMLSelectElement>('[data-keyenc]', root);
+  const outEncSel = $<HTMLSelectElement>('[data-outenc]', root);
+
+  function decodeKey(s: string): Uint8Array {
+    if (keyEncSel.value === 'hex') {
+      const clean = s.replace(/[^0-9a-fA-F]/g, '');
+      if (clean.length % 2) throw new Error('Hex key has an odd number of digits');
+      return Uint8Array.from(clean.match(/../g) ?? [], (h) => parseInt(h, 16));
+    }
+    if (keyEncSel.value === 'b64') {
+      const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+      return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    }
+    return new TextEncoder().encode(s);
+  }
+
+  async function run() {
+    if (!msg.value && !keyEl.value) {
+      outEl.value = '';
+      setStatus(status, 'none', '');
+      return;
+    }
+    if (!keyEl.value) {
+      setStatus(status, 'warn', 'Enter a secret key');
+      return;
+    }
+    try {
+      const rawKey = decodeKey(keyEl.value);
+      const key = await crypto.subtle.importKey(
+        'raw',
+        toArrayBuffer(rawKey),
+        { name: 'HMAC', hash: hashSel.value },
+        false,
+        ['sign'],
+      );
+      const sig = await crypto.subtle.sign(
+        'HMAC',
+        key,
+        toArrayBuffer(new TextEncoder().encode(msg.value)),
+      );
+      outEl.value =
+        outEncSel.value === 'b64' ? bytesToBase64(new Uint8Array(sig)) : toHex(sig);
+      setStatus(status, 'ok', `HMAC-${hashSel.value} · ${new Uint8Array(sig).length} bytes`);
+    } catch (e) {
+      outEl.value = '';
+      setStatus(status, 'err', e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const d = debounce(run, 160);
+  [msg, keyEl].forEach((el) => el.addEventListener('input', d));
+  [hashSel, keyEncSel, outEncSel].forEach((el) => el.addEventListener('change', run));
+  $('[data-run]', root).addEventListener('click', run);
+  $('[data-clear]', root).addEventListener('click', () => {
+    msg.value = '';
+    keyEl.value = '';
+    outEl.value = '';
+    setStatus(status, 'none', '');
+    msg.focus();
+  });
+  wireCopyButtons(root);
+</script>

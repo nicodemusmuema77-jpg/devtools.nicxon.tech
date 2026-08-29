@@ -1,0 +1,99 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import RelatedTools from '../components/RelatedTools.astro';
+import JsonLd from '../components/JsonLd.astro';
+import AdSlot from '../components/AdSlot.astro';
+import { TOOLS_BY_SLUG, CATEGORIES, SITE } from '../lib/tools';
+import { breadcrumbLd, faqPageLd, howToLd } from '../lib/seo';
+import type { FaqItem, HowToStep } from '../lib/seo';
+
+interface Props {
+  slug: string;
+  /** HowTo steps for using this tool */
+  howto: HowToStep[];
+  /** 4 FAQ items drawn from real failure modes */
+  faq: FaqItem[];
+  /** override the intro sentence under the H1 (defaults to tool.blurb) */
+  intro?: string;
+  /** path-absolute OG image, defaults to /og/tools/<slug>.png */
+  image?: string;
+  /** path-absolute URL of the per-tool Markdown view */
+  mdHref?: string;
+}
+
+const { slug, howto, faq, intro, image, mdHref } = Astro.props;
+const tool = TOOLS_BY_SLUG[slug];
+if (!tool) throw new Error(`Unknown tool slug: ${slug}`);
+const cat = CATEGORIES[tool.category];
+const path = `/tools/${tool.slug}/`;
+const resolvedImage = image ?? `/og/tools/${tool.slug}.png`;
+const resolvedMdHref = mdHref ?? `/tools/${tool.slug}.md`;
+
+const trail = [
+  { name: 'Home', href: '/' },
+  { name: cat.title, href: `/#${tool.category}` },
+  { name: tool.name },
+];
+
+const ld = [
+  breadcrumbLd([
+    { name: 'Home', url: SITE.url + '/' },
+    { name: cat.title, url: `${SITE.url}/#${tool.category}` },
+    { name: tool.name, url: SITE.url + path },
+  ]),
+  howToLd(`How to use the ${tool.name}`, howto),
+  faqPageLd(faq),
+];
+---
+
+<BaseLayout
+  title={tool.title}
+  description={tool.description ?? tool.blurb}
+  path={path}
+  image={resolvedImage}
+  mdHref={resolvedMdHref}
+>
+  <Breadcrumb trail={trail} />
+  <h1 itemprop="name">{tool.h1}</h1>
+  <p class="tool-intro" itemprop="description">{intro ?? tool.blurb}</p>
+
+  {/* interactive widget — rendered with full skeleton server-side, no CLS */}
+  <slot name="tool" />
+
+  <AdSlot label="Ad slot (dormant)" />
+
+  {/* 700-word prose content section */}
+  <div class="prose">
+    <slot name="content" />
+
+    <h2 id="faq">Frequently asked questions</h2>
+    <dl>
+      {
+        faq.map((f) => (
+          <>
+            <dt><strong>{f.q}</strong></dt>
+            <dd set:html={f.a} />
+          </>
+        ))
+      }
+    </dl>
+  </div>
+
+  <RelatedTools slug={tool.slug} />
+
+  <JsonLd data={ld} />
+</BaseLayout>
+
+<style>
+  dl {
+    margin: 0;
+  }
+  dt {
+    margin-top: 1.1em;
+  }
+  dd {
+    margin: 0.25em 0 0;
+    color: var(--text-soft);
+  }
+</style>

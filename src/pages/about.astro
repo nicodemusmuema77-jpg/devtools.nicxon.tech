@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { SITE, TOOLS } from '../lib/tools';
+import { personLd } from '../lib/seo';
+---
+
+<BaseLayout
+  title="About"
+  description={`Who runs ${SITE.name} and why it exists — a set of privacy-respecting developer utilities built by ${SITE.author} in ${SITE.authorLocation}.`}
+  path="/about/"
+  image="/og-image.png"
+>
+  <h1 itemprop="name">About {SITE.name}</h1>
+
+  <div class="prose">
+    <p itemprop="description">
+      {SITE.name} is a small collection of {TOOLS.length} developer utilities —
+      formatters, converters, encoders, and inspectors for the data formats you
+      run into every day. It is built and maintained by
+      <strong>{SITE.author}</strong>, a software and security engineer based in
+      <strong>{SITE.authorLocation}</strong>.
+    </p>
+
+    <h2>Why it exists</h2>
+    <p>
+      Most online “dev tools” sites paste your input into a form and send it to a
+      server you don’t control. For a throwaway string that’s harmless. For a
+      production config file, an access token, a customer export, or a signed
+      JWT, it is a data-handling problem you shouldn’t have to think about. Every
+      tool here does its work in your browser using standard Web APIs, so the
+      question of who else can see your input doesn’t arise.
+    </p>
+    <p>
+      The second reason is speed and focus. Each tool is one static page with one
+      job, no sign-up wall, no modal, and no ten-step onboarding. Bookmark the
+      ones you use and they load instantly.
+    </p>
+
+    <h2>How it’s built</h2>
+    <p>
+      The site is generated with <a href="https://astro.build">Astro</a> and
+      served as static files. Interactive widgets are small vanilla-JavaScript
+      islands that hydrate on view. Cryptographic operations use the browser’s
+      <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto">SubtleCrypto</a>
+      implementation; parsing and conversion use a handful of well-known
+      open-source libraries bundled into the page. There is no analytics product
+      that sets cookies, and there is no server that receives your tool input.
+    </p>
+
+    <h2>Contact &amp; corrections</h2>
+    <p>
+      Found a bug, a wrong result, or an explanation that’s misleading? That’s
+      worth an email — see the <a href="/contact/">contact page</a>. Corrections
+      to the technical write-ups are especially welcome.
+    </p>
+
+    <h2>Roadmap</h2>
+    <p>
+      Planned additions include a TOML converter, a JSON Schema generator from a
+      sample document, an <code>.env</code> parser, and a SQL formatter. If you
+      want one of those sooner, say so.
+    </p>
+  </div>
+
+  <JsonLd data={personLd()} />
+</BaseLayout>
