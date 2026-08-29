@@ -232,4 +232,11 @@ export const SITE = {
   contactEmail: 'hello@nicxon.tech',
   // Optional: Cloudflare Web Analytics beacon token (only used if the domain is proxied through Cloudflare).
   cfBeaconToken: '',
+  // Google AdSense publisher ID. Emits only the <meta name="google-adsense-account">
+  // ownership tag — NO loader script, NO cookies, NO ads served. This lets AdSense
+  // verify the subdomain under the nicxon.tech account without changing the site's
+  // "no third-party scripts" posture. To actually serve ads later: add the
+  // adsbygoogle.js loader in BaseHead, give AdSlot real data-ad-slot IDs, and
+  // update the Advertising section of /privacy/ + ai.txt + /about/ first.
+  adsenseClient: 'ca-pub-5866794555885279',
 } as const;

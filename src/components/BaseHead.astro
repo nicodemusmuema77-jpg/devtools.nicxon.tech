@@ -61,6 +61,11 @@ const ogImage = image ? new URL(image, SITE.url).href : null;
 <meta name="author" content={SITE.author} />
 <meta name="generator" content={Astro.generator} />
 
+{/* AdSense site-ownership tag only — no loader script, no cookies, no ads. */}
+{SITE.adsenseClient && (
+  <meta name="google-adsense-account" content={SITE.adsenseClient} />
+)}
+
 <link rel="sitemap" href="/sitemap-index.xml" />
 
 {

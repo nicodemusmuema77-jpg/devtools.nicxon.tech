@@ -762,3 +762,55 @@ form.stack textarea {
   color: var(--text-faint);
   font-size: 0.8rem;
 }
+
+/* ---------- mobile (<= 600px) ---------- *
+ * The layout above is fluid (clamp / auto-fit grids / flex-wrap) and needs no
+ * breakpoints for the page body. The header is the exception: brand + 5 nav
+ * links + theme toggle don't fit one row on a phone, so the nav becomes a
+ * full-width horizontal scroll strip and the toggle pins to the brand row.    */
+@media (max-width: 600px) {
+  .site-header .bar {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-block: 8px;
+    gap: 8px 12px;
+  }
+  .site-header .brand {
+    font-size: 0.98rem;
+  }
+  .site-header .theme-toggle {
+    margin-left: auto;
+  }
+  .site-header nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    gap: 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .site-header nav::-webkit-scrollbar {
+    display: none;
+  }
+  .site-header nav a {
+    padding: 9px 12px;
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  main {
+    padding-block: 20px 48px;
+  }
+
+  /* inline-flex label + input ("Verify HMAC", etc.) stacks instead of squashing */
+  .controls label {
+    flex-wrap: wrap;
+  }
+  .controls label input[type='text'],
+  .controls label input[type='search'] {
+    min-width: 0 !important;
+    width: 100%;
+  }
+}
