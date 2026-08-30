@@ -1,29 +1,65 @@
 ---
-// Dormant ad slot. Reserves layout space so enabling AdSense later causes no
-// CLS, but renders nothing billable until GOOGLE_ADSENSE_CLIENT is set and the
-// loader script is added to BaseLayout. Per the plan, do not apply to AdSense
-// until the site reaches ~30–50k monthly sessions.
+/**
+ * Ad slot with three states, all driven by the `SITE` config in lib/tools.ts:
+ *
+ *  1. adsenseEnabled === false  → a labelled dashed placeholder that reserves
+ *     the same vertical space the real ad will take, so turning ads on later
+ *     causes no layout shift (CLS). Nothing billable, no script, no cookie.
+ *  2. adsenseEnabled === true but the matching slot ID is blank → the same
+ *     placeholder (fail safe — never render a broken <ins>).
+ *  3. adsenseEnabled === true and a slot ID is set → a real <ins.adsbygoogle>
+ *     plus the one-line push script. The loader itself is added once in
+ *     BaseHead.astro, also behind the flag.
+ *
+ * Placements:
+ *  - variant="in-article"  one per tool page, between the widget and the prose.
+ *  - variant="display"     one on the homepage, below the tool grid.
+ */
+import { SITE } from '../lib/tools';
+
 interface Props {
-  slot?: string;
+  variant?: 'in-article' | 'display';
+  /** overrides the visible text on the dormant placeholder */
   label?: string;
 }
-const { label = 'Advertisement' } = Astro.props;
-const ADSENSE_CLIENT = ''; // e.g. "ca-pub-XXXXXXXXXXXXXXXX" — leave empty to stay dormant
+
+const { variant = 'in-article', label } = Astro.props;
+
+const slot =
+  variant === 'in-article' ? SITE.ads.slotInArticle : SITE.ads.slotHome;
+const live = SITE.adsenseEnabled && !!SITE.adsenseClient && !!slot;
+const placeholderText = label ?? 'Advertisement';
 ---
 
 {
-  ADSENSE_CLIENT ? (
-    <ins
-      class="adsbygoogle"
-      style="display:block"
-      data-ad-client={ADSENSE_CLIENT}
-      data-ad-slot={Astro.props.slot}
-      data-ad-format="auto"
-      data-full-width-responsive="true"
-    />
+  live ? (
+    <aside class={`ad ad--${variant}`} aria-label="Advertisement">
+      {variant === 'in-article' ? (
+        <ins
+          class="adsbygoogle"
+          style="display:block;text-align:center;"
+          data-ad-client={SITE.adsenseClient}
+          data-ad-slot={slot}
+          data-ad-layout="in-article"
+          data-ad-format="fluid"
+        />
+      ) : (
+        <ins
+          class="adsbygoogle"
+          style="display:block"
+          data-ad-client={SITE.adsenseClient}
+          data-ad-slot={slot}
+          data-ad-format="auto"
+          data-full-width-responsive="true"
+        />
+      )}
+      <script is:inline>
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      </script>
+    </aside>
   ) : (
-    <div class="ad-slot" aria-hidden="true" data-ad-placeholder>
-      {label}
+    <div class={`ad-slot ad-slot--${variant}`} aria-hidden="true" data-ad-placeholder>
+      {placeholderText}
     </div>
   )
 }

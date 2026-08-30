@@ -44,8 +44,10 @@ import { personLd } from '../lib/seo';
       islands that hydrate on view. Cryptographic operations use the browser’s
       <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto">SubtleCrypto</a>
       implementation; parsing and conversion use a handful of well-known
-      open-source libraries bundled into the page. There is no analytics product
-      that sets cookies, and there is no server that receives your tool input.
+      open-source libraries bundled into the page.
+      {SITE.adsenseEnabled
+        ? ' The site carries Google AdSense ads, which set their own cookies (see the privacy page); nothing else does, and there is no server that receives your tool input.'
+        : ' There is no analytics product that sets cookies, and there is no server that receives your tool input.'}
     </p>
 
     <h2>Contact &amp; corrections</h2>

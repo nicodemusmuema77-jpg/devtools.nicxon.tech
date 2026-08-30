@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import JsonLd from '../components/JsonLd.astro';
+import AdSlot from '../components/AdSlot.astro';
 import { CATEGORIES, TOOLS, toolsInCategory, SITE } from '../lib/tools';
 import type { CategoryKey } from '../lib/tools';
 import { softwareApplicationLd } from '../lib/seo';
@@ -23,7 +24,9 @@ const order: CategoryKey[] = ['format', 'encode', 'crypto', 'generate', 'time', 
     </p>
     <span class="privacy-badge">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      No uploads · no accounts · no tracking cookies
+      {SITE.adsenseEnabled
+        ? 'No uploads · no accounts · your tool input never leaves your browser'
+        : 'No uploads · no accounts · no tracking cookies'}
     </span>
   </section>
 
@@ -43,6 +46,9 @@ const order: CategoryKey[] = ['format', 'encode', 'crypto', 'generate', 'time', 
       </section>
     ))
   }
+
+  {/* One display ad, below the full tool grid. Dormant until SITE.adsenseEnabled. */}
+  <AdSlot variant="display" label="Ad slot (dormant)" />
 
   <section class="cat">
     <h2>How this site works</h2>

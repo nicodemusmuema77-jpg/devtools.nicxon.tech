@@ -35,9 +35,12 @@ const updated = '2026-08-29';
 
     <h2>What the site itself collects</h2>
     <p>
-      The pages are static files served over HTTPS. The site does not set
-      tracking or advertising cookies and does not run a third-party analytics
-      product that profiles you.
+      The pages are static files served over HTTPS.
+      {
+        SITE.adsenseEnabled
+          ? ' The site does not run a third-party analytics product that profiles you. It does display ads (see “Advertising” below), which set cookies.'
+          : ' The site does not set tracking or advertising cookies and does not run a third-party analytics product that profiles you.'
+      }
       {
         SITE.cfBeaconToken
           ? ' Aggregate, cookieless traffic counts are collected via Cloudflare Web Analytics (page URL, referrer, country, browser — no cross-site identifier).'
@@ -58,11 +61,31 @@ const updated = '2026-08-29';
     </p>
 
     <h2>Advertising</h2>
-    <p>
-      This site does not currently display ads. If contextual advertising is
-      added later, this section will be updated to name the provider and link to
-      its data practices before any ad code is loaded.
-    </p>
+    {
+      SITE.adsenseEnabled ? (
+        <p>
+          This site shows ads served by <strong>Google AdSense</strong>. Google
+          and its ad-technology partners use cookies and similar identifiers to
+          serve and measure ads, and in some cases to personalise them based on
+          your prior activity. Visitors in the EEA, UK, and Switzerland are asked
+          for consent first via a Google-certified consent prompt. You can review
+          and change Google’s ad settings at{' '}
+          <a href="https://myadcenter.google.com/">myadcenter.google.com</a>, and
+          read how Google uses data from sites that show its ads at{' '}
+          <a href="https://policies.google.com/technologies/partner-sites">
+            policies.google.com/technologies/partner-sites
+          </a>
+          . The ads are the only part of the site that sets cookies; the tools
+          themselves still run entirely in your browser and send nothing anywhere.
+        </p>
+      ) : (
+        <p>
+          This site does not currently display ads. If contextual advertising is
+          added later, this section will be updated to name the provider and link
+          to its data practices before any ad code is loaded.
+        </p>
+      )
+    }
 
     <h2>Third-party libraries</h2>
     <p>
