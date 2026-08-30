@@ -61,9 +61,22 @@ const ogImage = image ? new URL(image, SITE.url).href : null;
 <meta name="author" content={SITE.author} />
 <meta name="generator" content={Astro.generator} />
 
-{/* AdSense site-ownership tag only — no loader script, no cookies, no ads. */}
+{/*
+  AdSense. The ownership <meta> is always emitted (needed for site verification
+  and harmless — it loads nothing). The adsbygoogle.js loader is emitted ONLY
+  when SITE.adsenseEnabled is true; until then the site ships zero third-party
+  script and zero ad cookies.
+*/}
 {SITE.adsenseClient && (
   <meta name="google-adsense-account" content={SITE.adsenseClient} />
+)}
+{SITE.adsenseEnabled && SITE.adsenseClient && (
+  <script
+    is:inline
+    async
+    src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`}
+    crossorigin="anonymous"
+  />
 )}
 
 <link rel="sitemap" href="/sitemap-index.xml" />

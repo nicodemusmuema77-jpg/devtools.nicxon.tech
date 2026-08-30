@@ -232,11 +232,35 @@ export const SITE = {
   contactEmail: 'hello@nicxon.tech',
   // Optional: Cloudflare Web Analytics beacon token (only used if the domain is proxied through Cloudflare).
   cfBeaconToken: '',
-  // Google AdSense publisher ID. Emits only the <meta name="google-adsense-account">
-  // ownership tag — NO loader script, NO cookies, NO ads served. This lets AdSense
-  // verify the subdomain under the nicxon.tech account without changing the site's
-  // "no third-party scripts" posture. To actually serve ads later: add the
-  // adsbygoogle.js loader in BaseHead, give AdSlot real data-ad-slot IDs, and
-  // update the Advertising section of /privacy/ + ai.txt + /about/ first.
+  // Google AdSense publisher ID. When `adsenseEnabled` is false this emits ONLY
+  // the <meta name="google-adsense-account"> ownership tag — no loader, no
+  // cookies, no ads — which is what lets AdSense verify the subdomain under the
+  // nicxon.tech account without touching the site's "no third-party scripts"
+  // posture.
   adsenseClient: 'ca-pub-5866794555885279',
+  // Master switch for live ad serving. Flipping this to `true` is the ONLY code
+  // change needed to go live, BUT do all of the following in the same commit or
+  // the site's own privacy copy becomes untrue:
+  //   1. Confirm the `nicxon.tech` site shows "Ready" in AdSense (not "Getting
+  //      ready") AND the payments/identity "Verify" banner is cleared.
+  //   2. Fill in real ad unit IDs below (create the units in AdSense →
+  //      Ads → By ad unit; use an "In-article" unit for `slotInArticle`).
+  //   3. Hand-edit the two static files that make absolute privacy claims:
+  //      public/.well-known/ai.txt  (the "no analytics, no cookies, no
+  //      third-party scripts" line) and public/llms.txt (the "no tracking, no
+  //      cookies" line). The Astro pages (/privacy/, /about/, homepage badge)
+  //      switch their wording off this flag automatically.
+  //   4. Keep the plan in view: the cluster plan says hold ads until the site
+  //      is doing ~30–50k monthly sessions. This flag existing does not mean
+  //      it's time to flip it.
+  adsenseEnabled: false,
+  // Ad unit slot IDs (the numeric `data-ad-slot` value from AdSense). Empty
+  // until the units are created. `adsenseEnabled` has no effect while these
+  // are blank — AdSlot falls back to the reserved-space placeholder.
+  ads: {
+    // In-article unit shown once per tool page, after the written explainer.
+    slotInArticle: '',
+    // Responsive display unit shown once on the homepage, below the tool grid.
+    slotHome: '',
+  },
 } as const;

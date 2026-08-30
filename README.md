@@ -57,7 +57,52 @@ All in `src/lib/tools.ts` (`SITE` object) unless noted:
 | `SITE.contactEmail` | Currently `hello@nicxon.tech`. Set a real inbox. |
 | `SITE.web3formsKey` | Get a free key at web3forms.com and paste it. Until then the contact form falls back to a `mailto:` link. |
 | `SITE.cfBeaconToken` | Optional. Only works if the domain is proxied through Cloudflare. Leave blank for no analytics. |
-| `src/components/AdSlot.astro` → `ADSENSE_CLIENT` | Leave empty. Per the plan, **do not apply to AdSense until ~30–50k monthly sessions.** The dormant slot reserves layout space so enabling it later causes no CLS. When ready: set the client ID, add the AdSense loader `<script>` to `BaseLayout.astro`, and update the "Advertising" section of `src/pages/privacy.astro`. |
+| `SITE.adsenseEnabled` | Leave `false`. Per the plan, **do not turn ads on until ~30–50k monthly sessions.** See "Turning on ads" below for the exact steps — it is a one-flag flip but three things must move together. |
+
+## Ad layout (currently dormant)
+
+Two ad placements are wired into the templates and driven entirely by the
+`SITE` config in `src/lib/tools.ts`:
+
+| Placement | Where | Unit type | Slot ID field |
+| --- | --- | --- | --- |
+| In-article | Each tool page, **after** the full explainer + FAQ, above "Related tools" — well below the fold, never next to the tool itself | AdSense **In-article** (fluid) | `SITE.ads.slotInArticle` |
+| Display | Homepage, **below** the full tool grid, above "How this site works" | AdSense **Display** (responsive `auto`) | `SITE.ads.slotHome` |
+
+While `adsenseEnabled` is `false` (or a slot ID is blank) each placement
+renders a dashed **reserved-space placeholder** of the same height the real
+ad will occupy, so switching ads on causes **no layout shift (CLS)**. No
+third-party script and no ad cookie ship in the dormant state — the only
+AdSense artefact on the live site is the `<meta name="google-adsense-account">`
+ownership tag, which loads nothing.
+
+### Turning on ads
+
+Do **all** of these in one commit — the site's own privacy copy becomes
+untrue otherwise:
+
+1. **Confirm AdSense is actually ready.** In AdSense → Sites, `nicxon.tech`
+   must show **"Ready"** (not "Getting ready"), and the payments/identity
+   **"Verify"** banner must be gone. (Subdomains are covered by the apex
+   `nicxon.tech` registration — there is no separate `devtools.nicxon.tech`
+   site to add.)
+2. **Create the two ad units** in AdSense → Ads → By ad unit (one *In-article*,
+   one *Display*) and paste their numeric slot IDs into `SITE.ads.slotInArticle`
+   and `SITE.ads.slotHome`.
+3. **Set `SITE.adsenseEnabled: true`.** This adds the `adsbygoogle.js` loader
+   in `BaseHead.astro` and switches every `<AdSlot>` to a live `<ins>`. The
+   Astro-rendered privacy claims (`/privacy/` "Advertising" + "What the site
+   collects" sections, `/about/`, and the homepage badge) all switch their
+   wording off this flag automatically.
+4. **Hand-edit the two static text files** that make absolute claims the flag
+   can't reach:
+   - `public/.well-known/ai.txt` — the "runs no analytics, no cookies, and no
+     third-party scripts" line.
+   - `public/llms.txt` — the "No accounts, no tracking, no cookies" line.
+5. **EEA/UK/CH consent:** a Google-certified consent message must be published
+   for `nicxon.tech` in AdSense → Privacy & messaging → European regulations
+   before EEA traffic sees ads. (Tracked with the `strategy.nicxon.tech` work,
+   which shares the same publisher account.)
 
 ## SEO checklist for launch day
 

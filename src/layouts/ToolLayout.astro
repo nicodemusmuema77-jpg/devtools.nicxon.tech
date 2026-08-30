@@ -61,8 +61,6 @@ const ld = [
   {/* interactive widget — rendered with full skeleton server-side, no CLS */}
   <slot name="tool" />
 
-  <AdSlot label="Ad slot (dormant)" />
-
   {/* 700-word prose content section */}
   <div class="prose">
     <slot name="content" />
@@ -79,6 +77,12 @@ const ld = [
       }
     </dl>
   </div>
+
+  {/*
+    Single ad, placed after the full explainer + FAQ — well below the fold,
+    never competing with the tool itself. Dormant until SITE.adsenseEnabled.
+  */}
+  <AdSlot variant="in-article" label="Ad slot (dormant)" />
 
   <RelatedTools slug={tool.slug} />
 
