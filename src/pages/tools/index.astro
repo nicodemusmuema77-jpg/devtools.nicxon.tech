@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CATEGORIES, TOOLS, toolsInCategory } from '../../lib/tools';
+import type { CategoryKey } from '../../lib/tools';
+
+const order: CategoryKey[] = ['format', 'encode', 'crypto', 'generate', 'time', 'text'];
+---
+
+<BaseLayout
+  title="Free Online Developer Tools"
+  description={`Browse all ${TOOLS.length} private, browser-based developer tools for formatting, encoding, hashing, tokens, timestamps, cron, regex, and text.`}
+  path="/tools/"
+  image="/og-image.png"
+>
+  <section class="hero">
+    <h1>Free online developer tools</h1>
+    <p class="lead">
+      Browse {TOOLS.length} focused utilities for common development tasks. Each
+      tool runs in your browser, requires no account, and does not upload the
+      text or files you provide.
+    </p>
+  </section>
+
+  {
+    order.map((key) => (
+      <section class="cat" id={key}>
+        <h2>{CATEGORIES[key].title}</h2>
+        <p>{CATEGORIES[key].blurb}</p>
+        <div class="tool-grid">
+          {toolsInCategory(key).map((tool) => (
+            <a class="card" href={`/tools/${tool.slug}/`}>
+              <strong>{tool.name}</strong>
+              <span>{tool.blurb}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="cat prose">
+    <h2>Choose the right encoding or cryptographic tool</h2>
+    <p>
+      Use <a href="/tools/base64/">Base64</a> to turn bytes into portable text,
+      the <a href="/tools/jwt-decoder/">JWT decoder</a> to inspect token headers
+      and claims, a <a href="/tools/hash-generator/">hash</a> to fingerprint data,
+      and <a href="/tools/hmac-generator/">HMAC</a> when a shared secret must
+      authenticate a message. Encoding is reversible; hashing and HMAC serve
+      different integrity and authentication purposes.
+    </p>
+  </section>
+</BaseLayout>

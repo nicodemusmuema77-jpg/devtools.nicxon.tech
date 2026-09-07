@@ -32,14 +32,14 @@ const resolvedMdHref = mdHref ?? `/tools/${tool.slug}.md`;
 
 const trail = [
   { name: 'Home', href: '/' },
-  { name: cat.title, href: `/#${tool.category}` },
+  { name: cat.title, href: `/tools/#${tool.category}` },
   { name: tool.name },
 ];
 
 const ld = [
   breadcrumbLd([
     { name: 'Home', url: SITE.url + '/' },
-    { name: cat.title, url: `${SITE.url}/#${tool.category}` },
+    { name: cat.title, url: `${SITE.url}/tools/#${tool.category}` },
     { name: tool.name, url: SITE.url + path },
   ]),
   howToLd(`How to use the ${tool.name}`, howto),

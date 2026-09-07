@@ -34,7 +34,13 @@ const content: ToolContent = {
       heading: 'What this does',
       html: `
 <p>
-  A JSON Web Token is three base64url-encoded segments joined by dots:
+  To decode a JWT, split it at the dots and Base64URL-decode the first two
+  segments. That reveals the JSON header and payload; it does not prove the
+  signature is valid. This tool performs that decode locally and can also
+  verify HS256, HS384, or HS512 signatures when you provide the shared secret.
+</p>
+<p>
+  A signed JSON Web Token is three base64url-encoded segments joined by dots:
   <code>header.payload.signature</code>. This tool splits the token, decodes
   the header and payload to readable JSON, and explains the registered
   claims — <code>iss</code>, <code>sub</code>, <code>aud</code>,
@@ -42,6 +48,11 @@ const content: ToolContent = {
   converting the numeric timestamps to readable UTC. It then runs a few
   safety checks and, for HMAC tokens, can verify the signature if you supply
   the secret.
+</p>
+<p>
+  JWT is defined by <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a>,
+  and its Base64URL representation follows
+  <a href="https://www.rfc-editor.org/rfc/rfc7515#section-2">RFC 7515</a>.
 </p>
 <p>
   All of this happens in your browser. You can paste a live session token
@@ -56,6 +67,13 @@ const content: ToolContent = {
   The third segment is a signature or a MAC over
   <code>base64url(header) + "." + base64url(payload)</code>. The
   <code>alg</code> field in the header says how it was produced:
+</p>
+<h3>Can you decode an HS256 JWT without the secret?</h3>
+<p>
+  Yes. HS256 describes how the signature is created; it does not encrypt the
+  header or payload. Anyone holding the token can decode those two Base64URL
+  segments. The secret is required to verify that the signature matches, and
+  it cannot be recovered by decoding the token.
 </p>
 <ul>
   <li><strong>HS256 / HS384 / HS512</strong> — HMAC with a shared secret. The same secret both signs and verifies, so it must never be shipped to a browser or a third party.</li>

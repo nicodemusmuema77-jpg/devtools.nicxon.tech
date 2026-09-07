@@ -46,12 +46,24 @@ const content: ToolContent = {
       heading: 'What this does',
       html: `
 <p>
+  Base64 decoding converts a text representation back into its original
+  bytes. For a JWT, decode the first two dot-separated segments as Base64URL
+  to read the JSON header and payload; the third segment is binary signature
+  data and decoding it does not verify the token.
+</p>
+<p>
   Base64 maps arbitrary bytes onto 64 printable ASCII characters so binary
   data can pass through systems that only handle text. This tool encodes
   UTF-8 text or any file you select, and decodes a Base64 string back to
   text — or, when the bytes aren't valid text, to a downloadable file. It
   supports both the standard alphabet and the URL-safe variant, and it
   tolerates missing padding and embedded whitespace on decode.
+</p>
+<p>
+  The standard alphabet and padding rules come from
+  <a href="https://www.rfc-editor.org/rfc/rfc4648#section-4">RFC 4648 section 4</a>;
+  Base64URL is specified in
+  <a href="https://www.rfc-editor.org/rfc/rfc4648#section-5">section 5</a>.
 </p>
 <p>
   File encoding happens with the <code>File</code> and <code>FileReader</code>

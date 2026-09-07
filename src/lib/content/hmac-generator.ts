@@ -34,13 +34,23 @@ const content: ToolContent = {
       heading: 'What this does',
       html: `
 <p>
-  HMAC (Hash-based Message Authentication Code) combines a message and a
-  secret key into a fixed-size tag using a hash function. This tool computes
-  HMAC-SHA1, HMAC-SHA256, HMAC-SHA384, and HMAC-SHA512 with the browser's
+  HMAC-SHA512 generates a 512-bit message authentication code from a message
+  and a secret key. Unlike a plain SHA-512 hash, only someone with the shared
+  key can reproduce the tag. Choose SHA-512 in this tool when a protocol or
+  existing integration specifically requires it. Use the algorithm required
+  by your protocol or integration.
+</p>
+<p>
+  This tool also computes HMAC-SHA1, HMAC-SHA256, and HMAC-SHA384 with the browser's
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/sign">SubtleCrypto</a>.
   The key can be entered as UTF-8 text, hex, or Base64, and the tag can be
   shown as hex or Base64, so you can reproduce whatever format the system
   you're integrating with uses.
+</p>
+<p>
+  HMAC is defined by <a href="https://www.rfc-editor.org/rfc/rfc2104">RFC 2104</a>;
+  the SHA-512 hash function is specified in
+  <a href="https://csrc.nist.gov/pubs/fips/180-4/upd1/final">NIST FIPS 180-4</a>.
 </p>
 <p>
   Everything runs locally. Nothing about the key or message is transmitted.
@@ -71,9 +81,9 @@ const content: ToolContent = {
   <code>ZBvt/yn3FovIdQS1knvyBZj8+c1aT1AiuDFzEPDeVKk=</code> — this is exactly
   the choice that trips people up when a provider's header is Base64 but
   their example code prints hex. Change the
-  key encoding to "Hex" without changing the key text and the result changes
-  completely, because <code>topsecret</code> is no longer valid hex and the
-  bytes it decodes to are different. Reproduce the provider's documented
+  key encoding to "Hex" without changing the key text and the tool rejects it:
+  after non-hex characters are removed, an odd number of digits remains.
+  Reproduce the provider's documented
   example first; once that matches, your real payload will too.
 </p>
 `.trim(),

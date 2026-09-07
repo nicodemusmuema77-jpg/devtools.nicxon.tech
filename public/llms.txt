@@ -30,6 +30,7 @@
 - [Text diff](https://devtools.nicxon.tech/tools/text-diff/): Compare two blocks of text and see additions and deletions at word level.
 
 ## Information
+- [All developer tools](https://devtools.nicxon.tech/tools/): Browse every tool by category.
 - [About this site](https://devtools.nicxon.tech/about/)
 - [Contact](https://devtools.nicxon.tech/contact/)
 - [Privacy](https://devtools.nicxon.tech/privacy/)

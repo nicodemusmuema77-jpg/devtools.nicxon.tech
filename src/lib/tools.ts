@@ -93,7 +93,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'base64',
     name: 'Base64',
-    title: 'Base64 Encode / Decode (Text and Files)',
+    title: 'Base64 Encoder & Decoder',
     h1: 'Base64 encoder and decoder',
     blurb: 'Encode or decode Base64 and Base64URL for UTF-8 text or any file, with no size limit beyond your RAM.',
     description:
@@ -115,7 +115,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'jwt-decoder',
     name: 'JWT decoder',
-    title: 'JWT Decoder with Claim Explanation',
+    title: 'JWT Decoder & HS256 Verifier',
     h1: 'JWT decoder',
     blurb: 'Decode a JSON Web Token’s header and payload, expand standard claims, and flag alg:none and expired tokens.',
     description:
@@ -137,7 +137,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'hmac-generator',
     name: 'HMAC generator',
-    title: 'HMAC Generator — SHA-1 / SHA-256 / SHA-384 / SHA-512',
+    title: 'HMAC SHA-512 Generator',
     h1: 'HMAC generator',
     blurb: 'Compute a keyed HMAC over a message using SHA-1, SHA-256, SHA-384, or SHA-512.',
     description:
