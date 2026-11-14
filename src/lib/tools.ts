@@ -130,7 +130,7 @@ export const TOOLS: Tool[] = [
     h1: 'Hash generator',
     blurb: 'Compute MD5, SHA-1, SHA-256, and SHA-512 digests of text or a file, with hex and Base64 output.',
     description:
-      'Generate MD5, SHA-1, SHA-256, and SHA-512 hashes of text or files in the browser using SubtleCrypto. Hex and Base64 output.',
+      'Generate MD5, SHA-1, SHA-256, and SHA-512 hashes of text or files in your browser. Hex and Base64 output; nothing is uploaded.',
     category: 'crypto',
     related: ['hmac-generator', 'base64', 'jwt-decoder'],
   },

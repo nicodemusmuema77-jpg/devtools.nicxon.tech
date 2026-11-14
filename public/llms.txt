@@ -15,7 +15,7 @@
 - [JWT decoder](https://devtools.nicxon.tech/tools/jwt-decoder/): Decode JSON Web Token header and payload, expand standard claims, flag alg:none and expired tokens.
 
 ## Hash & HMAC
-- [Hash generator](https://devtools.nicxon.tech/tools/hash-generator/): MD5, SHA-1, SHA-256, SHA-512 of text or a file via SubtleCrypto.
+- [Hash generator](https://devtools.nicxon.tech/tools/hash-generator/): MD5, SHA-1, SHA-256, SHA-512 of text or a file. SHA uses Web Crypto; MD5 uses a bundled JavaScript library.
 - [HMAC generator](https://devtools.nicxon.tech/tools/hmac-generator/): Keyed HMAC over a message using SHA-1, SHA-256, SHA-384, or SHA-512.
 
 ## Generate
